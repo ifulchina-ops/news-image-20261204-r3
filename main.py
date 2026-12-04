@@ -10,17 +10,47 @@ W = H = 1024
 OUT = "/output/entry.png"
 os.makedirs("/output", exist_ok=True)
 
-SERIF_B = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
-SERIF = "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf"
-SANS_B = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-SANS = "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"
-MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
+FONTS = {
+    "SERIF_B": ["/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+                "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf",
+                "/usr/share/fonts/truetype/noto/NotoSerif-Bold.ttf"],
+    "SERIF": ["/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
+              "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+              "/usr/share/fonts/truetype/noto/NotoSerif-Regular.ttf"],
+    "SANS_B": ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+               "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+               "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"],
+    "SANS": ["/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+             "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"],
+    "MONO": ["/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+             "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
+             "/usr/share/fonts/truetype/noto/NotoSansMono-Regular.ttf"],
+}
+SERIF_B, SERIF, SANS_B, SANS, MONO = "SERIF_B", "SERIF", "SANS_B", "SANS", "MONO"
 
 INK = (18, 18, 20); PAPER = (250, 248, 243); RED = (176, 30, 36)
 BLUE = (24, 62, 120); GREY = (90, 90, 96); RULE = (60, 60, 66)
 
-def f(path, size):
-    return ImageFont.truetype(path, size)
+_cache = {}
+def f(role, size):
+    key = (role, size)
+    if key in _cache:
+        return _cache[key]
+    font = None
+    for path in FONTS.get(role, []):
+        try:
+            font = ImageFont.truetype(path, size)
+            break
+        except Exception:
+            continue
+    if font is None:
+        try:
+            font = ImageFont.load_default(size=size)
+        except TypeError:
+            font = ImageFont.load_default()
+    _cache[key] = font
+    return font
 
 img = Image.new("RGB", (W, H), PAPER)
 d = ImageDraw.Draw(img)
@@ -144,4 +174,8 @@ d.text((W//2, fy + 40), "6 continents · Asia 13 · Europe 6 · Americas 6 · Af
        font=f(SANS, 10), fill=GREY, anchor="mm")
 
 img.save(OUT, optimize=True)
+try:
+    os.chmod(OUT, 0o644)
+except OSError:
+    pass
 print(f"saved {OUT} {os.path.getsize(OUT)} bytes, stories={len(stories)}, bottom={bottom}, footer_end={fy+48}")
